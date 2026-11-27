@@ -4,6 +4,8 @@ from typing import List
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from aind_smartsheet_service_server.configs import settings
+
 
 class MouseTracker(BaseModel):
     """Mouse Tracker Sheet Information."""
@@ -1011,3 +1013,28 @@ class ExaSPIMInfo(BaseModel):
     sample_tracking_info: List[SampleTracking] = Field(default_factory=list)
     imaging_queue_info: List[ImagingQueue] = Field(default_factory=list)
     qc_sheet_info: List[QcSheet] = Field(default_factory=list)
+
+
+# (sheet id, row model, id of the column holding the specimen id)
+EXASPIM_SHEETS = [
+    (
+        settings.mouse_tracker_id,
+        MouseTracker,
+        int(MouseTracker.model_fields["mouse_id"].validation_alias),
+    ),
+    (
+        settings.sample_tracking_id,
+        SampleTracking,
+        int(SampleTracking.model_fields["sample"].validation_alias),
+    ),
+    (
+        settings.imaging_queue_id,
+        ImagingQueue,
+        int(ImagingQueue.model_fields["sample"].validation_alias),
+    ),
+    (
+        settings.exaspim_qc_sheet_id,
+        QcSheet,
+        int(QcSheet.model_fields["sample"].validation_alias),
+    ),
+]

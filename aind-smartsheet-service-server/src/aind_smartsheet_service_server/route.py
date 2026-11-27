@@ -9,11 +9,8 @@ from fastapi_cache.decorator import cache
 
 from aind_smartsheet_service_server.configs import settings
 from aind_smartsheet_service_server.exaspim_models import (
+    EXASPIM_SHEETS,
     ExaSPIMInfo,
-    ImagingQueue,
-    MouseTracker,
-    QcSheet,
-    SampleTracking,
 )
 from aind_smartsheet_service_server.handler import (
     SheetHandler,
@@ -29,30 +26,6 @@ from aind_smartsheet_service_server.models import (
 from aind_smartsheet_service_server.sheet_cache import fetch_sheet
 
 router = APIRouter()
-
-# (sheet id, row model, id of the column holding the specimen id)
-EXASPIM_SHEETS = [
-    (
-        settings.mouse_tracker_id,
-        MouseTracker,
-        int(MouseTracker.model_fields["mouse_id"].validation_alias),
-    ),
-    (
-        settings.sample_tracking_id,
-        SampleTracking,
-        int(SampleTracking.model_fields["sample"].validation_alias),
-    ),
-    (
-        settings.imaging_queue_id,
-        ImagingQueue,
-        int(ImagingQueue.model_fields["sample"].validation_alias),
-    ),
-    (
-        settings.exaspim_qc_sheet_id,
-        QcSheet,
-        int(QcSheet.model_fields["sample"].validation_alias),
-    ),
-]
 
 
 @cache(expire=600)

@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aind_smartsheet_service_server.configs import settings
-from aind_smartsheet_service_server.route import EXASPIM_SHEETS
+from aind_smartsheet_service_server.exaspim_models import EXASPIM_SHEETS
 
 
 class TestMain:

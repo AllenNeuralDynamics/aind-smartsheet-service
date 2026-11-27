@@ -15,7 +15,8 @@ from redis.asyncio import from_url  # noqa
 
 from aind_smartsheet_service_server import __version__ as service_version
 from aind_smartsheet_service_server.configs import settings
-from aind_smartsheet_service_server.route import EXASPIM_SHEETS, router
+from aind_smartsheet_service_server.exaspim_models import EXASPIM_SHEETS
+from aind_smartsheet_service_server.route import router
 from aind_smartsheet_service_server.sheet_cache import SheetIndexCache
 
 # The log level can be set by adding an environment variable before launch.
