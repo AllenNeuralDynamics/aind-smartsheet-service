@@ -7,6 +7,7 @@ import httpx
 import pytest
 from fastapi import HTTPException
 from fastapi_cache.backends.inmemory import InMemoryBackend
+from redis.exceptions import ConnectionError
 
 from aind_smartsheet_service_server.models import SheetFields
 from aind_smartsheet_service_server.sheet_cache import (
@@ -232,6 +233,29 @@ class TestSheetIndexCache:
         with pytest.raises(HTTPException):
             await index_cache.get(102, SUBJECT_COLUMN)
         assert in_memory_cache._store == {}
+
+    @patch("aind_smartsheet_service_server.sheet_cache.fetch_sheet")
+    async def test_get_redis_errors_download_sheet(
+        self,
+        mock_fetch_sheet: AsyncMock,
+        index_cache: SheetIndexCache,
+        in_memory_cache: InMemoryBackend,
+        mock_raw_perfusions_sheet: SheetFields,
+        caplog: pytest.LogCaptureFixture,
+    ):
+        """Tests Redis errors are treated as a cache miss, so the sheet is
+        downloaded and returned instead of the request failing"""
+        mock_fetch_sheet.return_value = mock_raw_perfusions_sheet
+        error = ConnectionError("Connection closed by server.")
+        with (
+            patch.object(in_memory_cache, "get", side_effect=error),
+            patch.object(in_memory_cache, "set", side_effect=error),
+        ):
+            index = await index_cache.get(102, SUBJECT_COLUMN)
+        assert "689418" in index
+        mock_fetch_sheet.assert_awaited_once()
+        assert "Error reading" in caplog.text
+        assert "Error writing" in caplog.text
 
     @patch("aind_smartsheet_service_server.sheet_cache.sleep")
     @patch.object(SheetIndexCache, "get")
