@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Tuple
 import httpx
 from fastapi import HTTPException
 from fastapi_cache import FastAPICache
+from redis.exceptions import RedisError
 from smartsheet import __api_base__
 
 from aind_smartsheet_service_server.handler import default_row_map
@@ -122,6 +123,24 @@ class SheetIndexCache:
         """Cache key for a sheet's index"""
         return f"{FastAPICache.get_prefix()}:index:{sheet_id}:{column_id}"
 
+    @staticmethod
+    async def _read(key: str) -> str | None:
+        """Read a key from the cache. A Redis error is treated as a cache
+        miss, so the sheet is downloaded instead of the request failing."""
+        try:
+            return await FastAPICache.get_backend().get(key)
+        except RedisError as e:
+            logging.warning(f"Error reading {key} from cache: {e!r}")
+            return None
+
+    @staticmethod
+    async def _write(key: str, value: str, expire: int) -> None:
+        """Write a key to the cache. A Redis error is logged and ignored."""
+        try:
+            await FastAPICache.get_backend().set(key, value, expire=expire)
+        except RedisError as e:
+            logging.warning(f"Error writing {key} to cache: {e!r}")
+
     async def get(
         self, sheet_id: int, column_id: int, refresh: bool = False
     ) -> Dict[str, List[Dict[str, Any]]]:
@@ -141,12 +160,11 @@ class SheetIndexCache:
 
         """
         key = self._key(sheet_id, column_id)
-        backend = FastAPICache.get_backend()
-        if not refresh and (cached := await backend.get(key)) is not None:
+        if not refresh and (cached := await self._read(key)) is not None:
             return json.loads(cached)
         async with self._locks[key]:
             # Another request may have filled the cache while we waited
-            if not refresh and (cached := await backend.get(key)) is not None:
+            if not refresh and (cached := await self._read(key)) is not None:
                 return json.loads(cached)
             async with self.semaphore:
                 sheet = await fetch_sheet(
@@ -155,7 +173,7 @@ class SheetIndexCache:
                     access_token=self.access_token,
                 )
             index = await to_thread(build_index, sheet, column_id)
-            await backend.set(key, json.dumps(index), expire=self.expire)
+            await self._write(key, json.dumps(index), expire=self.expire)
         return index
 
     async def refresh_periodically(
