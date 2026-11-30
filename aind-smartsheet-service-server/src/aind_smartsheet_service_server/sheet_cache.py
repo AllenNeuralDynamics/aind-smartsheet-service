@@ -4,7 +4,16 @@ import json
 import logging
 from asyncio import Lock, Semaphore, gather, sleep, to_thread
 from collections import defaultdict
-from typing import Any, Dict, List, Tuple
+from time import monotonic
+from typing import (
+    Any,
+    Awaitable,
+    Callable,
+    Dict,
+    Hashable,
+    List,
+    Tuple,
+)
 
 import httpx
 from fastapi import HTTPException
@@ -90,9 +99,64 @@ def build_index(
     return dict(index)
 
 
+class MemoryCache:
+    """
+    Values kept in this process's memory for a while. When a value is
+    missing or expired, one caller loads it while the others wait for it.
+    Parsing a whole cached sheet on every request made concurrent requests
+    wait on each other, so requests are served from memory instead.
+    """
+
+    def __init__(self, expire: float = 600):
+        """
+        Class constructor
+        Parameters
+        ----------
+        expire : float
+          Seconds a value is kept before it is loaded again.
+        """
+        self.expire = expire
+        self._values: Dict[Hashable, Tuple[float, Any]] = {}
+        self._locks: Dict[Hashable, Lock] = defaultdict(Lock)
+
+    def set(self, key: Hashable, value: Any) -> None:
+        """Keep a value for the next expire seconds."""
+        self._values[key] = (monotonic() + self.expire, value)
+
+    def _fresh(self, key: Hashable) -> bool:
+        """Whether there is an unexpired value for key."""
+        entry = self._values.get(key)
+        return entry is not None and monotonic() < entry[0]
+
+    async def get(
+        self, key: Hashable, load: Callable[[], Awaitable[Any]]
+    ) -> Any:
+        """
+        Get a value, loading it with load if it is missing or expired.
+        Parameters
+        ----------
+        key : Hashable
+        load : Callable[[], Awaitable[Any]]
+          Loads the value, e.g., from the Redis cache.
+
+        Returns
+        -------
+        Any
+
+        """
+        if self._fresh(key):
+            return self._values[key][1]
+        async with self._locks[key]:
+            # Another caller may have loaded it while we waited
+            if not self._fresh(key):
+                self.set(key, await load())
+            return self._values[key][1]
+
+
 class SheetIndexCache:
     """Caches sheets indexed by a column so lookups don't need the whole
-    sheet. Only one download per sheet runs at a time in a process."""
+    sheet. Only one download per sheet runs at a time in a process, and
+    each process keeps the indexes it reads in memory."""
 
     def __init__(
         self,
@@ -117,6 +181,7 @@ class SheetIndexCache:
         self.semaphore = semaphore
         self.expire = expire
         self._locks: Dict[str, Lock] = defaultdict(Lock)
+        self.memory = MemoryCache()
 
     @staticmethod
     def _key(sheet_id: int, column_id: int) -> str:
@@ -141,11 +206,11 @@ class SheetIndexCache:
         except RedisError as e:
             logging.warning(f"Error writing {key} to cache: {e!r}")
 
-    async def get(
+    async def _load(
         self, sheet_id: int, column_id: int, refresh: bool = False
     ) -> Dict[str, List[Dict[str, Any]]]:
         """
-        Get a sheet's index from the cache, downloading it if it is missing
+        Read a sheet's index from the cache, downloading it if it is missing
         or if refresh is True.
         Parameters
         ----------
@@ -160,12 +225,9 @@ class SheetIndexCache:
 
         """
         key = self._key(sheet_id, column_id)
-        if not refresh and (cached := await self._read(key)) is not None:
-            return json.loads(cached)
         async with self._locks[key]:
-            # Another request may have filled the cache while we waited
             if not refresh and (cached := await self._read(key)) is not None:
-                return json.loads(cached)
+                return await to_thread(json.loads, cached)
             async with self.semaphore:
                 sheet = await fetch_sheet(
                     sheet_id=sheet_id,
@@ -175,6 +237,34 @@ class SheetIndexCache:
             index = await to_thread(build_index, sheet, column_id)
             await self._write(key, json.dumps(index), expire=self.expire)
         return index
+
+    async def get(
+        self, sheet_id: int, column_id: int, refresh: bool = False
+    ) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Get a sheet's index from this process's memory, reading it from the
+        cache, or downloading it, when it is missing or expired. Downloads
+        and stores the sheet if refresh is True.
+        Parameters
+        ----------
+        sheet_id : int
+        column_id : int
+        refresh : bool
+          Download the sheet even if it is cached. Default is False.
+
+        Returns
+        -------
+        Dict[str, List[Dict[str, Any]]]
+
+        """
+        key = self._key(sheet_id, column_id)
+        if refresh:
+            index = await self._load(sheet_id, column_id, refresh=True)
+            self.memory.set(key, index)
+            return index
+        return await self.memory.get(
+            key, lambda: self._load(sheet_id, column_id)
+        )
 
     async def refresh_periodically(
         self, sheets: List[Tuple[int, int]], interval: int

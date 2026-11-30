@@ -158,6 +158,12 @@ class TestRoutes:
         mock_get_sheet.return_value = mock_raw_perfusions_sheet
 
         response = client.get("/perfusions?subject_id=689418")
+        other_response = client.get("/perfusions?subject_id=000000")
+        assert 200 == other_response.status_code
+        assert [] == other_response.json()
+        # The sheet is read from the cache and validated once, then served
+        # from memory
+        mock_get_sheet.assert_awaited_once()
         expected_response = [
             {
                 "subject_id": "689418",

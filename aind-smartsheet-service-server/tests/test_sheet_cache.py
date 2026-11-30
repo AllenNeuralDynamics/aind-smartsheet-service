@@ -11,6 +11,7 @@ from redis.exceptions import ConnectionError
 
 from aind_smartsheet_service_server.models import SheetFields
 from aind_smartsheet_service_server.sheet_cache import (
+    MemoryCache,
     SheetIndexCache,
     build_index,
     fetch_sheet,
@@ -153,6 +154,40 @@ class TestBuildIndex:
         assert build_index(mock_raw_perfusions_sheet, 1) == {}
 
 
+class TestMemoryCache:
+    """Tests MemoryCache"""
+
+    async def test_concurrent_misses_load_once(self):
+        """Tests concurrent gets of a missing value load it once and all
+        get it"""
+        cache = MemoryCache()
+
+        async def load():
+            """A slow load"""
+            await asyncio.sleep(0.01)
+            return {"a": 1}
+
+        mock_load = AsyncMock(side_effect=load)
+        results = await asyncio.gather(
+            *[cache.get("key", mock_load) for _ in range(10)]
+        )
+        assert all(r == {"a": 1} for r in results)
+        mock_load.assert_awaited_once()
+
+    async def test_serves_from_memory_until_expired(self):
+        """Tests a fresh value is served from memory and an expired one is
+        loaded again"""
+        cache = MemoryCache()
+        load = AsyncMock(side_effect=[1, 2])
+        assert 1 == await cache.get("key", load)
+        assert 1 == await cache.get("key", load)
+        assert 1 == load.await_count
+        cache.expire = 0
+        cache.set("key", 1)
+        assert 2 == await cache.get("key", load)
+        assert 2 == load.await_count
+
+
 @pytest.fixture()
 def index_cache(in_memory_cache: InMemoryBackend) -> SheetIndexCache:
     """SheetIndexCache backed by a fresh in-memory cache."""
@@ -207,6 +242,44 @@ class TestSheetIndexCache:
         )
         assert all(r == results[0] for r in results)
         assert mock_fetch_sheet.await_count == 1
+
+    @patch("aind_smartsheet_service_server.sheet_cache.fetch_sheet")
+    async def test_get_serves_from_memory(
+        self,
+        mock_fetch_sheet: AsyncMock,
+        index_cache: SheetIndexCache,
+        in_memory_cache: InMemoryBackend,
+        mock_raw_perfusions_sheet: SheetFields,
+    ):
+        """Tests an index read once is served from memory, without reading
+        or parsing the cached copy again"""
+        mock_fetch_sheet.return_value = mock_raw_perfusions_sheet
+        await index_cache.get(102, SUBJECT_COLUMN)
+        index_cache.memory = MemoryCache()
+        with patch.object(
+            in_memory_cache, "get", wraps=in_memory_cache.get
+        ) as mock_read:
+            first = await index_cache.get(102, SUBJECT_COLUMN)
+            second = await index_cache.get(102, SUBJECT_COLUMN)
+        assert first == second
+        mock_read.assert_awaited_once()
+        mock_fetch_sheet.assert_awaited_once()
+
+    @patch("aind_smartsheet_service_server.sheet_cache.fetch_sheet")
+    async def test_get_refresh_updates_memory(
+        self,
+        mock_fetch_sheet: AsyncMock,
+        index_cache: SheetIndexCache,
+        mock_raw_perfusions_sheet: SheetFields,
+    ):
+        """Tests a refresh replaces the index in memory"""
+        mock_fetch_sheet.return_value = mock_raw_perfusions_sheet
+        await index_cache.get(102, SUBJECT_COLUMN)
+        updated = mock_raw_perfusions_sheet.model_copy(update={"rows": []})
+        mock_fetch_sheet.return_value = updated
+        await index_cache.get(102, SUBJECT_COLUMN, refresh=True)
+        assert {} == await index_cache.get(102, SUBJECT_COLUMN)
+        assert 2 == mock_fetch_sheet.await_count
 
     @patch("aind_smartsheet_service_server.sheet_cache.fetch_sheet")
     async def test_get_refresh(

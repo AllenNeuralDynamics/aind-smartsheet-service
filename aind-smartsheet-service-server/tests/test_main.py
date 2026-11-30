@@ -9,6 +9,7 @@ from redis.exceptions import ConnectionError, TimeoutError
 
 from aind_smartsheet_service_server.configs import settings
 from aind_smartsheet_service_server.exaspim_models import EXASPIM_SHEETS
+from aind_smartsheet_service_server.sheet_cache import MemoryCache
 
 
 class TestMain:
@@ -31,6 +32,7 @@ class TestMain:
         """Tests client is instantiated correctly when redis_url None."""
         response = client.get("/healthcheck")
         assert 200 == response.status_code
+        assert isinstance(client.app.state.sheet_memory, MemoryCache)
 
     @patch(
         "aind_smartsheet_service_server.sheet_cache.SheetIndexCache"
