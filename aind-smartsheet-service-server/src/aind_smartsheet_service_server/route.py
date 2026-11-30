@@ -1,6 +1,6 @@
 """Module to handle endpoint responses"""
 
-from asyncio import gather
+from asyncio import gather, to_thread
 from typing import List, Optional
 
 from fastapi import APIRouter, Query, Request, status
@@ -51,6 +51,36 @@ async def get_smartsheet(
     return sheet_fields.model_dump(mode="json", exclude_none=True)
 
 
+async def get_sheet_fields(request: Request, sheet_id: int) -> SheetFields:
+    """
+    Get a validated sheet from this process's memory, reading it from the
+    cache, or downloading it, when it is missing or expired. Validating the
+    whole sheet on every request made concurrent requests wait on each
+    other.
+
+    Parameters
+    ----------
+    request : Request
+    sheet_id : int
+
+    Returns
+    -------
+    SheetFields
+
+    """
+
+    async def load() -> SheetFields:
+        """Read the sheet from the cache and validate it"""
+        raw_sheet = await get_smartsheet(
+            sheet_id=sheet_id,
+            user_agent=settings.user_agent,
+            access_token=settings.access_token.get_secret_value(),
+        )
+        return await to_thread(SheetFields.model_validate, raw_sheet)
+
+    return await request.app.state.sheet_memory.get(sheet_id, load)
+
+
 @router.get(
     "/healthcheck",
     tags=["healthcheck"],
@@ -74,6 +104,7 @@ async def get_health() -> HealthCheck:
     "/funding", response_model=List[FundingModel], operation_id="get_funding"
 )
 async def get_funding(
+    request: Request,
     project_name: Optional[str] = Query(
         default=None,
         openapi_examples={
@@ -101,12 +132,8 @@ async def get_funding(
     """
 
     sheet_id = settings.funding_id
-    raw_sheet = await get_smartsheet(
-        sheet_id=sheet_id,
-        user_agent=settings.user_agent,
-        access_token=settings.access_token.get_secret_value(),
-    )
-    handler = SheetHandler(sheet_fields=SheetFields.model_validate(raw_sheet))
+    sheet_fields = await get_sheet_fields(request, sheet_id)
+    handler = SheetHandler(sheet_fields=sheet_fields)
     funding_models: List[FundingModel] = handler.get_parsed_sheet_model(
         model=FundingModel
     )
@@ -127,18 +154,14 @@ async def get_funding(
     response_model=List[str],
     operation_id="get_project_names",
 )
-async def get_project_names():
+async def get_project_names(request: Request):
     """
     ## Project Names
     Returns a list of project names.
     """
     sheet_id = settings.funding_id
-    raw_sheet = await get_smartsheet(
-        sheet_id=sheet_id,
-        user_agent=settings.user_agent,
-        access_token=settings.access_token.get_secret_value(),
-    )
-    handler = SheetHandler(sheet_fields=SheetFields.model_validate(raw_sheet))
+    sheet_fields = await get_sheet_fields(request, sheet_id)
+    handler = SheetHandler(sheet_fields=sheet_fields)
     funding_models: List[FundingModel] = handler.get_parsed_sheet_model(
         model=FundingModel
     )
@@ -160,6 +183,7 @@ async def get_project_names():
     operation_id="get_protocols",
 )
 async def get_protocols(
+    request: Request,
     protocol_name: Optional[str] = Query(
         default=None,
         openapi_examples={
@@ -172,20 +196,16 @@ async def get_protocols(
                 ),
             )
         },
-    )
+    ),
 ):
     """
     ## Protocols
     Returns protocols given a name.
     """
     sheet_id = settings.protocols_id
-    raw_sheet = await get_smartsheet(
-        sheet_id=sheet_id,
-        user_agent=settings.user_agent,
-        access_token=settings.access_token.get_secret_value(),
-    )
+    sheet_fields = await get_sheet_fields(request, sheet_id)
     handler = SheetHandler(
-        sheet_fields=SheetFields.model_validate(raw_sheet),
+        sheet_fields=sheet_fields,
         row_filter=lambda row: default_row_filter(
             row=row,
             column_id=(
@@ -210,6 +230,7 @@ async def get_protocols(
     operation_id="get_perfusions",
 )
 async def get_perfusions(
+    request: Request,
     subject_id: Optional[str] = Query(
         default=None,
         openapi_examples={
@@ -219,20 +240,16 @@ async def get_perfusions(
                 value="689418",
             )
         },
-    )
+    ),
 ):
     """
     ## Perfusions
     Returns perfusions for a given subject_id.
     """
     sheet_id = settings.perfusions_id
-    raw_sheet = await get_smartsheet(
-        sheet_id=sheet_id,
-        user_agent=settings.user_agent,
-        access_token=settings.access_token.get_secret_value(),
-    )
+    sheet_fields = await get_sheet_fields(request, sheet_id)
     handler = SheetHandler(
-        sheet_fields=SheetFields.model_validate(raw_sheet),
+        sheet_fields=sheet_fields,
         row_filter=lambda row: default_row_filter(
             row=row,
             column_id=(

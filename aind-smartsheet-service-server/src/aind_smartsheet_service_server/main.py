@@ -21,7 +21,10 @@ from aind_smartsheet_service_server import __version__ as service_version
 from aind_smartsheet_service_server.configs import settings
 from aind_smartsheet_service_server.exaspim_models import EXASPIM_SHEETS
 from aind_smartsheet_service_server.route import router
-from aind_smartsheet_service_server.sheet_cache import SheetIndexCache
+from aind_smartsheet_service_server.sheet_cache import (
+    MemoryCache,
+    SheetIndexCache,
+)
 
 # The log level can be set by adding an environment variable before launch.
 log_level = os.getenv("LOG_LEVEL", "INFO")
@@ -44,6 +47,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         user_agent=settings.user_agent,
         semaphore=Semaphore(settings.app_concurrency_limit),
     )
+    # Validated sheets for the perfusions, protocols, and funding endpoints
+    app.state.sheet_memory = MemoryCache()
     if settings.redis_url is not None:
         # Time out instead of hanging if Redis is unreachable, and replace
         # dead connections (e.g., after a Redis restart) instead of failing

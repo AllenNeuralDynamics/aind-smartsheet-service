@@ -22,6 +22,18 @@ patch(
 ).start()
 
 
+@pytest.fixture(autouse=True)
+def empty_memory_caches() -> None:
+    """Start each test with empty in-memory caches, since the tests share
+    the app and its state."""
+    from aind_smartsheet_service_server.main import app
+    from aind_smartsheet_service_server.sheet_cache import MemoryCache
+
+    if hasattr(app.state, "sheet_memory"):
+        app.state.sheet_memory = MemoryCache()
+        app.state.sheet_index_cache.memory = MemoryCache()
+
+
 @pytest.fixture()
 def in_memory_cache() -> InMemoryBackend:
     """Fresh in-memory cache. FastAPICache.init only takes effect once, so
