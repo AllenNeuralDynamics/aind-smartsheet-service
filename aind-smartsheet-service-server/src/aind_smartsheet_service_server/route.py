@@ -19,7 +19,6 @@ from aind_smartsheet_service_server.handler import (
 from aind_smartsheet_service_server.models import (
     FundingModel,
     HealthCheck,
-    PerfusionsModel,
     ProtocolsModel,
     SheetFields,
 )
@@ -221,48 +220,6 @@ async def get_protocols(
         ),
     )
     parsed_models = handler.get_parsed_sheet_model(model=ProtocolsModel)
-    return parsed_models
-
-
-@router.get(
-    "/perfusions",
-    response_model=List[PerfusionsModel],
-    operation_id="get_perfusions",
-)
-async def get_perfusions(
-    request: Request,
-    subject_id: Optional[str] = Query(
-        default=None,
-        openapi_examples={
-            "default": Example(
-                summary="A sample subject id",
-                description="Example subject id",
-                value="689418",
-            )
-        },
-    ),
-):
-    """
-    ## Perfusions
-    Returns perfusions for a given subject_id.
-    """
-    sheet_id = settings.perfusions_id
-    sheet_fields = await get_sheet_fields(request, sheet_id)
-    handler = SheetHandler(
-        sheet_fields=sheet_fields,
-        row_filter=lambda row: default_row_filter(
-            row=row,
-            column_id=(
-                None
-                if subject_id is None
-                else int(
-                    PerfusionsModel.model_fields["subject_id"].validation_alias
-                )
-            ),
-            column_display_value=subject_id,
-        ),
-    )
-    parsed_models = handler.get_parsed_sheet_model(model=PerfusionsModel)
     return parsed_models
 
 

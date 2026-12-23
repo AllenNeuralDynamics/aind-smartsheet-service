@@ -146,42 +146,6 @@ class TestRoutes:
         assert 200 == response.status_code
         assert expected_response == response.json()
 
-    @patch("aind_smartsheet_service_server.route.get_smartsheet")
-    async def test_get_perfusions(
-        self,
-        mock_get_sheet: AsyncMock,
-        client: TestClient,
-        mock_raw_perfusions_sheet: str,
-    ):
-        """Tests a good response when fetching perfusions info"""
-
-        mock_get_sheet.return_value = mock_raw_perfusions_sheet
-
-        response = client.get("/perfusions?subject_id=689418")
-        other_response = client.get("/perfusions?subject_id=000000")
-        assert 200 == other_response.status_code
-        assert [] == other_response.json()
-        # The sheet is read from the cache and validated once, then served
-        # from memory
-        mock_get_sheet.assert_awaited_once()
-        expected_response = [
-            {
-                "subject_id": "689418",
-                "date": "2023-10-02",
-                "experimenter": "Person S",
-                "iacuc_protocol": (
-                    "2109 - Analysis of brain - wide neural circuits in the"
-                    " mouse"
-                ),
-                "animal_weight_prior": "22",
-                "output_specimen_id": "689418",
-                "postfix_solution": "1xPBS",
-                "notes": "Good",
-            }
-        ]
-        assert 200 == response.status_code
-        assert expected_response == response.json()
-
     @patch("aind_smartsheet_service_server.sheet_cache.fetch_sheet")
     async def test_get_exaspim_info(
         self,

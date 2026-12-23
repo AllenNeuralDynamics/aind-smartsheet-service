@@ -1,6 +1,5 @@
 """Module for defining models from Smartsheet"""
 
-from datetime import date as date_type
 from datetime import datetime
 from typing import Any, List, Literal, Optional, Union
 
@@ -120,44 +119,6 @@ class FundingModel(BaseModel):
         default=None,
         title="Investigators",
         validation_alias="5793496946659204",
-    )
-    model_config = ConfigDict(populate_by_name=True)
-
-
-class PerfusionsModel(BaseModel):
-    """Expected model for the Perfusions SmartSheet"""
-
-    subject_id: str | None = Field(
-        default=None, title="subject id", validation_alias="3203397935124356"
-    )
-    date: date_type | None = Field(
-        default=None, title="date", validation_alias="7706997562494852"
-    )
-    experimenter: str | None = Field(
-        default=None, title="experimenter", validation_alias="2077498028281732"
-    )
-    iacuc_protocol: str | None = Field(
-        default=None,
-        title="iacuc protocol",
-        validation_alias="6581097655652228",
-    )
-    animal_weight_prior: str | None = Field(
-        default=None,
-        title="animal weight prior (g)",
-        validation_alias="4329297841966980",
-    )
-    output_specimen_id: str | None = Field(
-        default=None,
-        title="Output specimen id(s)",
-        validation_alias="8938618089328516",
-    )
-    postfix_solution: str | None = Field(
-        default=None,
-        title="Postfix solution",
-        validation_alias="4554304736153476",
-    )
-    notes: str | None = Field(
-        default=None, title="Notes", validation_alias="36971950854020"
     )
     model_config = ConfigDict(populate_by_name=True)
 
