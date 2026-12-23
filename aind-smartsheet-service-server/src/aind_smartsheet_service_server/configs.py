@@ -27,7 +27,6 @@ class Settings(SecretsManagerBaseSettings):
     max_connections: int = Field(
         default=8, description="Maximum connection pool size."
     )
-    funding_id: int = Field(..., description="SmartSheet ID of funding info")
     protocols_id: int = Field(
         ..., description="SmartSheet ID of protocols info"
     )

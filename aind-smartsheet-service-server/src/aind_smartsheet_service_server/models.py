@@ -92,37 +92,6 @@ class SheetFields(BaseModel):
     )(_parse_datetime_str)
 
 
-class FundingModel(BaseModel):
-    """Expected model for the Funding Sheet"""
-
-    project_name: str | None = Field(
-        default=None, title="Project Name", validation_alias="2802903489138564"
-    )
-    subproject: str | None = Field(
-        default=None, title="Subproject", validation_alias="3987940745367428"
-    )
-    project_code: str | None = Field(
-        default=None, title="Project Code", validation_alias="367734341717892"
-    )
-    funding_institution: str | None = Field(
-        default=None,
-        title="Funding Institution",
-        validation_alias="7306503116509060",
-    )
-    grant_number: str | None = Field(
-        default=None, title="Grant Number", validation_alias="8432403023351684"
-    )
-    fundees: str | None = Field(
-        default=None, title="Fundees (PI)", validation_alias="1114053628874628"
-    )
-    investigators: str | None = Field(
-        default=None,
-        title="Investigators",
-        validation_alias="5793496946659204",
-    )
-    model_config = ConfigDict(populate_by_name=True)
-
-
 class ProtocolsModel(BaseModel):
     """Expected model for the Protocols SmartSheet"""
 

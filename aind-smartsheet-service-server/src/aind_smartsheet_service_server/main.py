@@ -47,7 +47,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         user_agent=settings.user_agent,
         semaphore=Semaphore(settings.app_concurrency_limit),
     )
-    # Validated sheets for the protocols and funding endpoints
+    # Validated sheets for the protocols endpoint
     app.state.sheet_memory = MemoryCache()
     if settings.redis_url is not None:
         # Time out instead of hanging if Redis is unreachable, and replace
