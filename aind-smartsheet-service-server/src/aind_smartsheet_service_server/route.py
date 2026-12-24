@@ -17,9 +17,7 @@ from aind_smartsheet_service_server.handler import (
     default_row_filter,
 )
 from aind_smartsheet_service_server.models import (
-    FundingModel,
     HealthCheck,
-    PerfusionsModel,
     ProtocolsModel,
     SheetFields,
 )
@@ -101,83 +99,6 @@ async def get_health() -> HealthCheck:
 
 
 @router.get(
-    "/funding", response_model=List[FundingModel], operation_id="get_funding"
-)
-async def get_funding(
-    request: Request,
-    project_name: Optional[str] = Query(
-        default=None,
-        openapi_examples={
-            "default": Example(
-                summary="A sample project name",
-                description="Example project name for smartsheet",
-                value=("Discovery Neuromodulation"),
-            )
-        },
-    ),
-    subproject: Optional[str] = Query(
-        default=None,
-        openapi_examples={
-            "default": Example(
-                summary="A sample subproject",
-                description="Example subproject name",
-                value="Subproject 2 Molecular Anatomy Cell Types",
-            )
-        },
-    ),
-):
-    """
-    ## Funding
-    Returns funding information for a project_name and subproject.
-    """
-
-    sheet_id = settings.funding_id
-    sheet_fields = await get_sheet_fields(request, sheet_id)
-    handler = SheetHandler(sheet_fields=sheet_fields)
-    funding_models: List[FundingModel] = handler.get_parsed_sheet_model(
-        model=FundingModel
-    )
-    filtered_rows = [
-        r
-        for r in funding_models
-        if (
-            r.project_name == project_name
-            and (subproject is None or r.subproject == subproject)
-        )
-        or (project_name is None and subproject is None)
-    ]
-    return filtered_rows
-
-
-@router.get(
-    "/project_names",
-    response_model=List[str],
-    operation_id="get_project_names",
-)
-async def get_project_names(request: Request):
-    """
-    ## Project Names
-    Returns a list of project names.
-    """
-    sheet_id = settings.funding_id
-    sheet_fields = await get_sheet_fields(request, sheet_id)
-    handler = SheetHandler(sheet_fields=sheet_fields)
-    funding_models: List[FundingModel] = handler.get_parsed_sheet_model(
-        model=FundingModel
-    )
-    project_names = set()
-    for funding_model in funding_models:
-        project_name = funding_model.project_name
-        subproject_name = funding_model.subproject
-        if project_name is not None and subproject_name is None:
-            project_names.add(project_name)
-        elif project_name is not None and subproject_name is not None:
-            project_names.add(f"{project_name} - {subproject_name}")
-    sorted_names = sorted(list(set(project_names)))
-    return sorted_names
-
-
-@router.get(
     "/protocols",
     response_model=List[ProtocolsModel],
     operation_id="get_protocols",
@@ -221,48 +142,6 @@ async def get_protocols(
         ),
     )
     parsed_models = handler.get_parsed_sheet_model(model=ProtocolsModel)
-    return parsed_models
-
-
-@router.get(
-    "/perfusions",
-    response_model=List[PerfusionsModel],
-    operation_id="get_perfusions",
-)
-async def get_perfusions(
-    request: Request,
-    subject_id: Optional[str] = Query(
-        default=None,
-        openapi_examples={
-            "default": Example(
-                summary="A sample subject id",
-                description="Example subject id",
-                value="689418",
-            )
-        },
-    ),
-):
-    """
-    ## Perfusions
-    Returns perfusions for a given subject_id.
-    """
-    sheet_id = settings.perfusions_id
-    sheet_fields = await get_sheet_fields(request, sheet_id)
-    handler = SheetHandler(
-        sheet_fields=sheet_fields,
-        row_filter=lambda row: default_row_filter(
-            row=row,
-            column_id=(
-                None
-                if subject_id is None
-                else int(
-                    PerfusionsModel.model_fields["subject_id"].validation_alias
-                )
-            ),
-            column_display_value=subject_id,
-        ),
-    )
-    parsed_models = handler.get_parsed_sheet_model(model=PerfusionsModel)
     return parsed_models
 
 

@@ -17,9 +17,7 @@ class TestSettings(unittest.TestCase):
         {
             "SMARTSHEET_ACCESS_TOKEN": "abcdef2",
             "SMARTSHEET_ACCESS_TOKEN_2": "uvwxyz3",
-            "SMARTSHEET_FUNDING_ID": "100",
             "SMARTSHEET_PROTOCOLS_ID": "101",
-            "SMARTSHEET_PERFUSIONS_ID": "102",
             "SMARTSHEET_MOUSE_TRACKER_ID": "103",
             "SMARTSHEET_SAMPLE_TRACKING_ID": "104",
             "SMARTSHEET_IMAGING_QUEUE_ID": "105",
@@ -33,9 +31,7 @@ class TestSettings(unittest.TestCase):
         expected_settings = Settings(
             access_token=SecretStr("abcdef2"),
             access_token_2=SecretStr("uvwxyz3"),
-            funding_id=100,
             protocols_id=101,
-            perfusions_id=102,
             mouse_tracker_id=103,
             sample_tracking_id=104,
             imaging_queue_id=105,

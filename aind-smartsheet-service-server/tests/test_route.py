@@ -38,86 +38,6 @@ class TestRoutes:
         assert mock_raw_funding_sheet.version == sheet["version"]
 
     @patch("aind_smartsheet_service_server.route.get_smartsheet")
-    async def test_get_funding(
-        self,
-        mock_get_sheet: AsyncMock,
-        client: TestClient,
-        mock_raw_funding_sheet: str,
-    ):
-        """Tests a good response when fetching funding info"""
-
-        mock_get_sheet.return_value = mock_raw_funding_sheet
-        project_name = (
-            "Discovery-Neuromodulator circuit dynamics during foraging"
-        )
-        subproject = "Subproject 2 Molecular Anatomy Cell Types"
-        response = client.get(
-            f"/funding?project_name={project_name}&subproject={subproject}"
-        )
-        expected_response = [
-            {
-                "project_name": f"{project_name}",
-                "subproject": f"{subproject}",
-                "project_code": "122-01-001-10",
-                "funding_institution": "Allen Institute",
-                "grant_number": None,
-                "fundees": (
-                    "Person Four, Person Five, Person Six, Person Seven,"
-                    " Person Eight"
-                ),
-                "investigators": "Person Seven",
-            },
-            {
-                "project_name": f"{project_name}",
-                "subproject": f"{subproject}",
-                "project_code": "122-01-020-20",
-                "funding_institution": "NIMH",
-                "grant_number": "1R01MH134833",
-                "fundees": (
-                    "Person Five, Person Nine, Person Ten, Person Seven,"
-                    " Person Eleven"
-                ),
-                "investigators": "Person Seven",
-            },
-        ]
-        assert 200 == response.status_code
-        assert expected_response == response.json()
-
-    @patch("aind_smartsheet_service_server.route.get_smartsheet")
-    async def test_get_project_names(
-        self,
-        mock_get_sheet: AsyncMock,
-        client: TestClient,
-        mock_raw_funding_sheet: str,
-    ):
-        """Tests a good response when fetching project_names"""
-
-        mock_get_sheet.return_value = mock_raw_funding_sheet
-        discovery_project = (
-            "Discovery-Neuromodulator circuit dynamics during foraging"
-        )
-        sub1 = (
-            "Subproject 1 Electrophysiological Recordings from NM Neurons"
-            " During Behavior"
-        )
-        sub2 = "Subproject 2 Molecular Anatomy Cell Types"
-        sub3 = (
-            "Subproject 3 Fiber Photometry Recordings of NM Release"
-            " During Behavior"
-        )
-
-        response = client.get("/project_names")
-        expected_response = [
-            f"{discovery_project} - {sub1}",
-            f"{discovery_project} - {sub2}",
-            f"{discovery_project} - {sub3}",
-            "Ephys Platform",
-            "MSMA Platform",
-        ]
-        assert 200 == response.status_code
-        assert expected_response == response.json()
-
-    @patch("aind_smartsheet_service_server.route.get_smartsheet")
     async def test_get_protocols(
         self,
         mock_get_sheet: AsyncMock,
@@ -143,42 +63,6 @@ class TestRoutes:
             }
         ]
         response = client.get(f"/protocols?protocol_name={example_protocol}")
-        assert 200 == response.status_code
-        assert expected_response == response.json()
-
-    @patch("aind_smartsheet_service_server.route.get_smartsheet")
-    async def test_get_perfusions(
-        self,
-        mock_get_sheet: AsyncMock,
-        client: TestClient,
-        mock_raw_perfusions_sheet: str,
-    ):
-        """Tests a good response when fetching perfusions info"""
-
-        mock_get_sheet.return_value = mock_raw_perfusions_sheet
-
-        response = client.get("/perfusions?subject_id=689418")
-        other_response = client.get("/perfusions?subject_id=000000")
-        assert 200 == other_response.status_code
-        assert [] == other_response.json()
-        # The sheet is read from the cache and validated once, then served
-        # from memory
-        mock_get_sheet.assert_awaited_once()
-        expected_response = [
-            {
-                "subject_id": "689418",
-                "date": "2023-10-02",
-                "experimenter": "Person S",
-                "iacuc_protocol": (
-                    "2109 - Analysis of brain - wide neural circuits in the"
-                    " mouse"
-                ),
-                "animal_weight_prior": "22",
-                "output_specimen_id": "689418",
-                "postfix_solution": "1xPBS",
-                "notes": "Good",
-            }
-        ]
         assert 200 == response.status_code
         assert expected_response == response.json()
 

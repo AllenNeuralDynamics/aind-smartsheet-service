@@ -1,6 +1,5 @@
 """Module for defining models from Smartsheet"""
 
-from datetime import date as date_type
 from datetime import datetime
 from typing import Any, List, Literal, Optional, Union
 
@@ -91,75 +90,6 @@ class SheetFields(BaseModel):
     validate_fields = field_validator(
         "createdAt", "modifiedAt", mode="before"
     )(_parse_datetime_str)
-
-
-class FundingModel(BaseModel):
-    """Expected model for the Funding Sheet"""
-
-    project_name: str | None = Field(
-        default=None, title="Project Name", validation_alias="2802903489138564"
-    )
-    subproject: str | None = Field(
-        default=None, title="Subproject", validation_alias="3987940745367428"
-    )
-    project_code: str | None = Field(
-        default=None, title="Project Code", validation_alias="367734341717892"
-    )
-    funding_institution: str | None = Field(
-        default=None,
-        title="Funding Institution",
-        validation_alias="7306503116509060",
-    )
-    grant_number: str | None = Field(
-        default=None, title="Grant Number", validation_alias="8432403023351684"
-    )
-    fundees: str | None = Field(
-        default=None, title="Fundees (PI)", validation_alias="1114053628874628"
-    )
-    investigators: str | None = Field(
-        default=None,
-        title="Investigators",
-        validation_alias="5793496946659204",
-    )
-    model_config = ConfigDict(populate_by_name=True)
-
-
-class PerfusionsModel(BaseModel):
-    """Expected model for the Perfusions SmartSheet"""
-
-    subject_id: str | None = Field(
-        default=None, title="subject id", validation_alias="3203397935124356"
-    )
-    date: date_type | None = Field(
-        default=None, title="date", validation_alias="7706997562494852"
-    )
-    experimenter: str | None = Field(
-        default=None, title="experimenter", validation_alias="2077498028281732"
-    )
-    iacuc_protocol: str | None = Field(
-        default=None,
-        title="iacuc protocol",
-        validation_alias="6581097655652228",
-    )
-    animal_weight_prior: str | None = Field(
-        default=None,
-        title="animal weight prior (g)",
-        validation_alias="4329297841966980",
-    )
-    output_specimen_id: str | None = Field(
-        default=None,
-        title="Output specimen id(s)",
-        validation_alias="8938618089328516",
-    )
-    postfix_solution: str | None = Field(
-        default=None,
-        title="Postfix solution",
-        validation_alias="4554304736153476",
-    )
-    notes: str | None = Field(
-        default=None, title="Notes", validation_alias="36971950854020"
-    )
-    model_config = ConfigDict(populate_by_name=True)
 
 
 class ProtocolsModel(BaseModel):
