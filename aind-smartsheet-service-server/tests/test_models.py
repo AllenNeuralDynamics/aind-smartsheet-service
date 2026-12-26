@@ -6,6 +6,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
+from aind_smartsheet_service_server.exaspim_models import MouseTracker
 from aind_smartsheet_service_server.models import (
     HealthCheck,
     SheetFields,
@@ -78,6 +79,17 @@ class TestParsing(unittest.TestCase):
         sheet_fields = SheetFields.model_validate_json(json_contents)
         self.assertEqual(5, len(sheet_fields.columns))
         self.assertEqual(3, len(sheet_fields.rows))
+
+
+class TestMouseTracker(unittest.TestCase):
+    """Tests for MouseTracker class"""
+
+    def test_empty_num(self):
+        """Tests a row with an empty # column is still parsed"""
+
+        row = MouseTracker.model_validate({"1462501933797252": "123456"})
+        self.assertIsNone(row.num)
+        self.assertEqual("123456", row.mouse_id)
 
 
 if __name__ == "__main__":

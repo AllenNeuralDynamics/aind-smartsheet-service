@@ -11,7 +11,9 @@ class MouseTracker(BaseModel):
     """Mouse Tracker Sheet Information."""
 
     model_config = ConfigDict(coerce_numbers_to_str=True)
-    num: int = Field(..., title="#", validation_alias="3714301747482500")
+    num: int | None = Field(
+        default=None, title="#", validation_alias="3714301747482500"
+    )
     ex_m_processing_status: str | None = Field(
         default=None,
         title="ExM processing status?",
