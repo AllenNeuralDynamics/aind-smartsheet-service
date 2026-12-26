@@ -6,7 +6,7 @@ Mouse Tracker Sheet Information.
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**num** | **int** |  | 
+**num** | **int** |  | [optional] 
 **ex_m_processing_status** | **str** |  | [optional] 
 **status** | **str** |  | [optional] 
 **mouse_id** | **str** |  | [optional] 
